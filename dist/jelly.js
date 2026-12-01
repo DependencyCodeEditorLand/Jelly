@@ -4952,12 +4952,14 @@ class Ei extends C {
   content() {
     return `<div class="card" part="card" ${this.hasAttribute("squish") ? 'tabindex="0" role="button"' : ""}><slot></slot></div>`;
   }
-  // No flat fast path. A card at radius 0 keeps its physics surface, so the
-  // canvas paints the soft body instead of a CSS rectangle - this site's
-  // identity pins every radius to 0, so the old fast path flattened every
-  // card on it. The two guards that fast path existed for still hold: the
-  // oversized cap in `applyShape` flattens a document-sized host, and the
-  // hover loop's HOVER_AREA_BUDGET refuses to repaint one at 60fps.
+  // A card at radius 0 is a rectangle with a solid fill: the canvas would
+  // paint exactly what CSS paints, so it takes the flat fast path and
+  // allocates no texture (see JellyElement.applyShape). applyShape computes
+  // `flat = shape.radius <= 0 && flatSurfaceAllowed()`, so a card that
+  // carries a radius keeps its canvas - this is not "every card".
+  flatSurfaceAllowed() {
+    return true;
+  }
   // The rounded surface the physics body takes (radius follows the token)
   shape(t, e) {
     const i = parseFloat(

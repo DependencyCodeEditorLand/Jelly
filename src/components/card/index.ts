@@ -64,12 +64,27 @@ export class JellyCard extends JellyElement {
 		return `<div class="card" part="card" ${attrs}><slot></slot></div>`;
 	}
 
-	// No flat fast path. A card at radius 0 keeps its physics surface, so the
-	// canvas paints the soft body instead of a CSS rectangle - this site's
-	// identity pins every radius to 0, so the old fast path flattened every
-	// card on it. The two guards that fast path existed for still hold: the
-	// oversized cap in `applyShape` flattens a document-sized host, and the
-	// hover loop's HOVER_AREA_BUDGET refuses to repaint one at 60fps.
+	/*
+	 * A card at radius 0 is a rectangle with a solid fill: the canvas would
+	 * paint exactly what CSS paints, so it takes the flat fast path and
+	 * allocates no texture (see `JellyElement.applyShape`).
+	 *
+	 * This is NOT "every card". `applyShape` computes
+	 * `flat = shape.radius <= 0 && flatSurfaceAllowed()`, and `shape()` above
+	 * derives the radius from `--jelly-radius`, so a card that carries a
+	 * radius keeps its canvas and its corners. Only the plain rectangle is
+	 * flattened - which is the whole of a flat identity, and the reason a
+	 * page of forty cards can paint at all.
+	 *
+	 * The cost of saying `false` here is not a nicer wobble on a square: it
+	 * is one 240-point soft-body membrane, one device-resolution canvas and
+	 * one synchronous paint per card, at upgrade, on the main thread. An
+	 * index page of 84 cards then holds the shared rAF loop at ~15ms/frame
+	 * of pure physics until every membrane settles.
+	 */
+	override flatSurfaceAllowed(): boolean {
+		return true;
+	}
 
 	// The rounded surface the physics body takes (radius follows the token)
 	override shape(width: number, height: number): Shape {
