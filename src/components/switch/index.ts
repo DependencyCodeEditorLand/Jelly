@@ -135,7 +135,7 @@ export class JellySwitch extends JellyElement {
 	}
 
 	// The capsule the physics body takes - the track region, not the label
-	override shape(
+	override jellyShape(
 		width: number = this.sizeConfig.width,
 
 		height: number = this.sizeConfig.height,

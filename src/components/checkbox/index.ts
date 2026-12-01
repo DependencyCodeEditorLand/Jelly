@@ -107,7 +107,7 @@ export class JellyCheckbox extends JellyElement {
 	}
 
 	// The square the physics body takes - the box region, not the label
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const size = Math.min(width, height);
 
 		return { width: size, height: size, radius: size * 0.32 };

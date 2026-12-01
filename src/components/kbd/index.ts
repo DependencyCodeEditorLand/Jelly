@@ -44,7 +44,7 @@ export class JellyKbd extends JellyElement implements EventListenerObject {
 	}
 
 	// The keycap the physics body takes, with gently squared corners
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		return {
 			width: width - 2,
 

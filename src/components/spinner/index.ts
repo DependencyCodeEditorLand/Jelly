@@ -115,7 +115,7 @@ export class JellySpinner extends JellyElement {
 	}
 
 	// The blob is a circle; the dots body is unused (SVG draws instead)
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		if (this.type === "dots") {
 			return { width, height, radius: height / 2 };
 		}

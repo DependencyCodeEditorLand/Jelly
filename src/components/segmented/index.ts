@@ -105,7 +105,7 @@ export class JellySegmented extends JellyElement {
 	}
 
 	// The jelly track: a capsule inset a hair from the host box
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const w = width - 6;
 
 		const h = height - 6;

@@ -1072,17 +1072,12 @@ class C extends HTMLElement {
     return "<slot></slot>";
   }
   // Given the measured host size, return the jelly shape to build
-  shape(t, e) {
+  // Named jellyShape, not shape: 'shape' is an ATTRIBUTE on several components
+  // and React 19 sets a prop as a property on a custom element whenever that
+  // name exists on it, so a shape() method would be shadowed by
+  // <jelly-badge shape="square">.
+  jellyShape(t, e) {
     return { width: t, height: e, radius: Math.min(t, e) / 2 };
-  }
-  // Resolve and call the shape hook, tolerating one shadowed by a React 19
-  // custom-element property assignment: <jelly-badge shape="square"> sets
-  // el.shape = "square" because this method already exists on the element.
-  // The prototype's own shape is untouched, and for a subclass it is the
-  // override, so the authored geometry still applies.
-  shapeOf(t, e) {
-    const hook = typeof this.shape == "function" ? this.shape : this.constructor.prototype.shape;
-    return hook.call(this, t, e);
   }
   /*
    * Whether a plain rect (radius 0) may be painted as CSS instead of a
@@ -1208,7 +1203,7 @@ class C extends HTMLElement {
     }
     const e = this.parked;
     this.parked = !1;
-    const i = this.shapeOf(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed(), d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
+    const i = this.jellyShape(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed(), d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
     if (l || d) {
       this.useCssSurface(r, n);
       return;
@@ -1265,7 +1260,7 @@ class C extends HTMLElement {
     const t = this.jellyBox();
     if (t.width < 1 || t.height < 1)
       return;
-    const e = this.shapeOf(t.width, t.height);
+    const e = this.jellyShape(t.width, t.height);
     this.body.resize(e.width, e.height, e.radius), this.requestFrame();
   }
   /* ---- Rendering --------------------------------------------------- */
@@ -1844,7 +1839,7 @@ class Re extends C {
   }
   // The capsule (or, with shape="square", rounded-rectangle) the physics body
   // takes, inset so the wobble stays inside the host
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 8, s = e - 8, r = this.getAttribute("shape") === "square", n = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-button-radius")
     ), a = Number.isFinite(n) ? Math.min(n, s / 2) : r ? s * 0.32 : s / 2;
@@ -1939,7 +1934,7 @@ class Ve extends C {
   }
   // The rounded square (default / shape="square") or circle (shape="circle")
   // the physics body takes, inset so the wobble stays inside
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = Math.min(t, e) - 6, s = this.getAttribute("shape") === "circle", r = parseFloat(
       getComputedStyle(this).getPropertyValue(
         "--jelly-icon-button-radius"
@@ -2027,7 +2022,7 @@ class qe extends C {
     return '<input part="input" /><div class="ring" part="ring" aria-hidden="true"></div>';
   }
   // The rounded rectangle the physics body takes, inset so the wobble stays inside the host
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 8, s = e - 8, r = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-input-radius")
     ), n = Number.isFinite(r) ? Math.min(r, s / 2) : Math.min(16, s / 2);
@@ -2222,7 +2217,7 @@ class Oe extends C {
     return '<textarea part="textarea"></textarea><div class="ring" part="ring" aria-hidden="true"></div>';
   }
   // The rounded rectangle the physics body takes, inset so the wobble stays inside the host
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 8, s = e - 8, r = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-textarea-radius")
     ), n = Number.isFinite(r) ? Math.min(r, s / 2) : Math.min(20, s / 2);
@@ -2429,7 +2424,7 @@ class Ne extends C {
       </label>`;
   }
   // The square the physics body takes - the box region, not the label
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = Math.min(t, e);
     return { width: i, height: i, radius: i * 0.32 };
   }
@@ -2560,7 +2555,7 @@ class Ke extends C {
       </label>`;
   }
   // The circle the physics body takes - the control region, not the label
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = Math.min(t, e);
     return { width: i, height: i, radius: i / 2 };
   }
@@ -2763,7 +2758,7 @@ class Ue extends C {
       </label>`;
   }
   // The capsule the physics body takes - the track region, not the label
-  shape(t = this.sizeConfig.width, e = this.sizeConfig.height) {
+  jellyShape(t = this.sizeConfig.width, e = this.sizeConfig.height) {
     return { width: t, height: e, radius: e / 2 };
   }
   // The canonical size name, accepting the sm / md / lg aliases
@@ -3010,7 +3005,7 @@ class ii extends C {
       </div>`;
   }
   // The base jelly body is the track capsule; the thumb body rides on top
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = e || this.sizeConfig.track;
     return { width: t, height: i, radius: i / 2 };
   }
@@ -3272,7 +3267,7 @@ class ni extends C {
       </div>`;
   }
   // The base jelly body is the track capsule; the thumbs ride on top
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = e || this.sizeConfig.track;
     return { width: t, height: i, radius: i / 2 };
   }
@@ -3630,7 +3625,7 @@ class di extends C {
       <slot style="display:none"></slot>`;
   }
   // The rounded rectangle the trigger body takes, inset so the wobble stays inside the host
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 8, s = e - 8, r = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-select-radius")
     ), n = Number.isFinite(r) ? Math.min(r, s / 2) : Math.min(16, s / 2);
@@ -4075,7 +4070,7 @@ class bi extends C {
     return '<div class="wrap" part="wrap" role="radiogroup"></div>';
   }
   // The jelly track: a capsule inset a hair from the host box
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 6, s = e - 6;
     return { width: i, height: s, radius: s / 2 };
   }
@@ -4514,7 +4509,7 @@ class xi extends C {
     return "";
   }
   // The full track is the physics body; the fill is painted clipped
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = e || this.sizeConfig.track;
     return { width: t, height: i, radius: i / 2 };
   }
@@ -4673,7 +4668,7 @@ class wi extends C {
         </svg>` : "";
   }
   // The blob is a circle; the dots body is unused (SVG draws instead)
-  shape(t, e) {
+  jellyShape(t, e) {
     if (this.type === "dots")
       return { width: t, height: e, radius: e / 2 };
     const i = Math.min(t, e);
@@ -4728,7 +4723,7 @@ class Ci extends C {
     return "";
   }
   // Lines and rects get gently rounded corners; circles go fully round
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = this.getAttribute("shape") === "circle";
     return {
       width: t,
@@ -4791,7 +4786,7 @@ class zi extends C {
     return !this.hasAttribute("outline");
   }
   // The pill (or, with shape="square", rounded-rectangle) the physics body takes
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = e - 2, s = this.getAttribute("shape") === "square", r = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-badge-radius")
     ), n = Number.isFinite(r) && r < 900 ? Math.min(r, i / 2) : s ? i * 0.32 : i / 2;
@@ -4915,7 +4910,7 @@ class Li extends C {
       </div>`;
   }
   // The banner the physics body takes (radius follows the size token)
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-alert-radius")
     ) || 16;
@@ -4985,7 +4980,7 @@ class Ei extends C {
     return true;
   }
   // The rounded surface the physics body takes (radius follows the token)
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-radius")
     ) || 0;
@@ -5098,7 +5093,7 @@ class Fi extends C {
   }
   // The capsule (or, with shape="square", rounded rectangle) the physics body
   // takes, inset so the wobble stays inside
-  shape(t, e) {
+  jellyShape(t, e) {
     const i = t - 6, s = e - 6, r = this.getAttribute("shape") === "square", n = parseFloat(
       getComputedStyle(this).getPropertyValue("--jelly-chip-radius")
     ), a = Number.isFinite(n) && n < 900 ? Math.min(n, s / 2) : r ? s * 0.32 : s / 2;
@@ -5235,7 +5230,7 @@ class Hi extends C {
     return '<span class="cap" part="cap"><slot></slot></span>';
   }
   // The keycap the physics body takes, with gently squared corners
-  shape(t, e) {
+  jellyShape(t, e) {
     return {
       width: t - 2,
       height: e - 2,

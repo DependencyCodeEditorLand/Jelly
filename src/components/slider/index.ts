@@ -155,7 +155,7 @@ export class JellySlider extends JellyElement implements EventListenerObject {
 	}
 
 	// The base jelly body is the track capsule; the thumb body rides on top
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const trackH = height || this.sizeConfig.track;
 
 		return { width, height: trackH, radius: trackH / 2 };

@@ -104,7 +104,7 @@ export class JellyInput extends JellyElement implements EventListenerObject {
 	}
 
 	// The rounded rectangle the physics body takes, inset so the wobble stays inside the host
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const w = width - 8;
 
 		const h = height - 8;

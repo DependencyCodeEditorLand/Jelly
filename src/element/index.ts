@@ -210,34 +210,16 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 		return "<slot></slot>";
 	}
 
-	// Given the measured host size, return the jelly shape to build
-	shape(width: number, height: number): Shape {
+	// Given the measured host size, return the jelly shape to build.
+	//
+	// Named `jellyShape`, not `shape`: `shape` is an ATTRIBUTE on several
+	// components, and React 19 sets a prop as a property on a custom element
+	// whenever that name already exists on it - so `<jelly-badge shape="square">`
+	// would assign `el.shape = "square"` and shadow a method of that name.
+	// Keeping the hook off the attribute namespace is what makes the two
+	// coexist; see `Component/UI/Badge.tsx` for the caller that hit it.
+	jellyShape(width: number, height: number): Shape {
 		return { width, height, radius: Math.min(width, height) / 2 };
-	}
-
-	/*
-	 * Resolve and call the shape hook, tolerating a shadowed one.
-	 *
-	 * `shape` is a method here AND an attribute on several components
-	 * (`jelly-badge`, `jelly-card`, `jelly-button`). React 19 sets a prop as
-	 * a *property* on a custom element whenever that name already exists on
-	 * it - `'shape' in el` is true because of this method - so
-	 * `<jelly-badge shape="square">` inside a React tree assigns
-	 * `el.shape = "square"` and shadows the method. `applyShape` then throws
-	 * `this.shape is not a function` on every measure, resize and hover, and
-	 * the element never gets a surface.
-	 *
-	 * The prototype's own `shape` is untouched by that assignment, and for a
-	 * subclass it *is* the subclass override, so falling back to it keeps the
-	 * component's geometry exactly as authored.
-	 */
-	shapeOf(width: number, height: number): Shape {
-		const hook =
-			typeof this.shape === "function"
-				? this.shape
-				: (this.constructor as typeof JellyElement).prototype.shape;
-
-		return hook.call(this, width, height);
 	}
 
 	/*
@@ -525,7 +507,7 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 
 		this.parked = false;
 
-		const shape = this.shapeOf(box.width, box.height);
+		const shape = this.jellyShape(box.width, box.height);
 
 		const pad = (this.constructor as typeof JellyElement).PAD;
 
@@ -724,7 +706,7 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 			return;
 		}
 
-		const next = this.shapeOf(box.width, box.height);
+		const next = this.jellyShape(box.width, box.height);
 
 		this.body.resize(next.width, next.height, next.radius);
 

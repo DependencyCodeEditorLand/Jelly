@@ -75,7 +75,7 @@ export class JellyBadge extends JellyElement {
 	}
 
 	// The pill (or, with shape="square", rounded-rectangle) the physics body takes
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const h = height - 2;
 
 		const square = this.getAttribute("shape") === "square";

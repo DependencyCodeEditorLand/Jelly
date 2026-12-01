@@ -48,7 +48,7 @@ export class JellySkeleton extends JellyElement {
 	}
 
 	// Lines and rects get gently rounded corners; circles go fully round
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const circle = this.getAttribute("shape") === "circle";
 
 		return {

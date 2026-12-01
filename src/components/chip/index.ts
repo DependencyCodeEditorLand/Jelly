@@ -116,7 +116,7 @@ export class JellyChip extends JellyElement {
 
 	// The capsule (or, with shape="square", rounded rectangle) the physics body
 	// takes, inset so the wobble stays inside
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const w = width - 6;
 
 		const h = height - 6;

@@ -59,7 +59,7 @@ export class JellyIconButton extends JellyElement {
 
 	// The rounded square (default / shape="square") or circle (shape="circle")
 	// the physics body takes, inset so the wobble stays inside
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const size = Math.min(width, height) - 6;
 
 		const circle = this.getAttribute("shape") === "circle";

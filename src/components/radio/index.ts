@@ -108,7 +108,7 @@ export class JellyRadio extends JellyElement {
 	}
 
 	// The circle the physics body takes - the control region, not the label
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const size = Math.min(width, height);
 
 		return { width: size, height: size, radius: size / 2 };

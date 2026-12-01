@@ -107,7 +107,7 @@ export class JellyAlert extends JellyElement {
 	}
 
 	// The banner the physics body takes (radius follows the size token)
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const radius =
 			parseFloat(
 				getComputedStyle(this).getPropertyValue("--jelly-alert-radius"),

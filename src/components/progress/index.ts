@@ -88,7 +88,7 @@ export class JellyProgress extends JellyElement {
 	}
 
 	// The full track is the physics body; the fill is painted clipped
-	override shape(width: number, height: number): Shape {
+	override jellyShape(width: number, height: number): Shape {
 		const trackH = height || this.sizeConfig.track;
 
 		return { width, height: trackH, radius: trackH / 2 };
