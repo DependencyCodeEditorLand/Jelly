@@ -107,6 +107,21 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 	flat = false;
 
 	/*
+	 * True once a pointer has asked a flat surface to deform.
+	 *
+	 * A flat surface is CSS: no canvas, no membrane, no frame loop - which is
+	 * what makes a page of eighty cards paint at all. But a pointer entering
+	 * one is the reader saying they want the wobble, so `ensureMembrane`
+	 * promotes it here: the next `applyShape` takes the canvas path instead
+	 * of the CSS one and builds a body. The cost is paid per surface that is
+	 * actually touched, not per surface that exists.
+	 *
+	 * One-way on purpose. Demoting on pointerleave would rebuild the
+	 * membrane on every entry and throw the settled state away each time.
+	 */
+	hoverPromoted = false;
+
+	/*
 	 * True while this element is out of the shared loop because it has no box
 	 * to paint: `display: none`, a collapsed parent, or a control the wiring
 	 * has not revealed yet. A parked element costs the engine nothing - it is
@@ -465,7 +480,32 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 	 * Returns true when a membrane exists and the element is not parked.
 	 */
 	ensureMembrane(): boolean {
-		// A CSS-painted surface has no texture to deform: nothing to rebuild.
+		/*
+		 * A flat surface has no texture to deform - but a pointer on it is
+		 * proof the reader wants one. Promote once and let `applyShape` take
+		 * the canvas path, instead of refusing every hover on a CSS surface.
+		 *
+		 * The promotion is undone if the element turns out to be unbuildable
+		 * (no box yet, or past the texture limits, where `applyShape` keeps
+		 * it flat), so a failed promotion cannot leave a flag that makes the
+		 * next measure think a canvas exists.
+		 */
+		if (this.flat && !this.hoverPromoted) {
+			if (!this.built) {
+				return false;
+			}
+
+			this.hoverPromoted = true;
+
+			this.applyShape();
+
+			if (this.flat) {
+				this.hoverPromoted = false;
+
+				return false;
+			}
+		}
+
 		if (this.flat) {
 			return false;
 		}
@@ -529,7 +569,8 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 		 * the canvas would only ever paint a rectangle, so skip the backing
 		 * store and the frame loop that maintains it.
 		 */
-		const flat = shape.radius <= 0 && this.flatSurfaceAllowed();
+		const flat =
+			shape.radius <= 0 && this.flatSurfaceAllowed() && !this.hoverPromoted;
 
 		const oversized =
 			pxW > JellyElement.MAX_CANVAS_EDGE ||

@@ -1031,7 +1031,7 @@ S();
 const ue = ':host{display:inline-block;position:relative;box-sizing:border-box;vertical-align:middle;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}:host([hidden]){display:none}.jelly-canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}.jelly-content{position:relative;z-index:1;width:100%;height:100%}:host([data-jelly-flat]){background:var(--jelly-flat-fill, var(--jelly-fill))}:host([data-jelly-flat]):after{content:"";position:absolute;inset:0;border:var( --jelly-flat-border, 1px solid var(--jelly-color-border-default, rgba(7, 7, 7, .08)) );pointer-events:none}';
 class C extends HTMLElement {
   constructor() {
-    super(), this.body = null, this.built = !1, this.flat = !1, this.parked = !1, this.dpr = 1, this.cssW = 0, this.cssH = 0, this.config = void 0, this.resizeObserver = null, this.attributeObserver = null, this.focusVisible = !1, this.frameDt = 0, this.colorEasing = !1, this.eased = {}, this.pressPointerId = null, this.keyboardActive = !1, this.hoverSeed = ++C.hoverSeedCounter, this._hoverWired = !1, this._hoverDisabled = () => this.hasAttribute("disabled"), this.onThemeChange = () => {
+    super(), this.body = null, this.built = !1, this.flat = !1, this.hoverPromoted = !1, this.parked = !1, this.dpr = 1, this.cssW = 0, this.cssH = 0, this.config = void 0, this.resizeObserver = null, this.attributeObserver = null, this.focusVisible = !1, this.frameDt = 0, this.colorEasing = !1, this.eased = {}, this.pressPointerId = null, this.keyboardActive = !1, this.hoverSeed = ++C.hoverSeedCounter, this._hoverWired = !1, this._hoverDisabled = () => this.hasAttribute("disabled"), this.onThemeChange = () => {
       this.built && (this.applyShape(), this.onShape()), this.requestFrame();
     }, this.onMotionChange = () => this.requestFrame(), this.onWindowResize = () => this.applyShape(), this._hoverRafId = 0, this._hoverPointerX = 0, this._hoverPointerY = 0, this._hoverElIndex = 0, this._hoverFrame = () => {
       if (this._hoverRafId) {
@@ -1183,6 +1183,18 @@ class C extends HTMLElement {
    * Returns true when a membrane exists and the element is not parked.
    */
   ensureMembrane() {
+    // A flat surface has no texture to deform - but a pointer on it is proof
+    // the reader wants one. Promote once and let applyShape take the canvas
+    // path; undo it if the element stays flat (no box, or past the texture
+    // limits), so a failed promotion cannot claim a canvas that does not exist.
+    if (this.flat && !this.hoverPromoted) {
+      if (!this.built)
+        return !1;
+      if (this.hoverPromoted = !0, this.applyShape(), this.flat) {
+        this.hoverPromoted = !1;
+        return !1;
+      }
+    }
     if (this.flat)
       return !1;
     if (this.parked || !this.body) {
@@ -1203,7 +1215,7 @@ class C extends HTMLElement {
     }
     const e = this.parked;
     this.parked = !1;
-    const i = this.jellyShape(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed(), d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
+    const i = this.jellyShape(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed() && !this.hoverPromoted, d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
     if (l || d) {
       this.useCssSurface(r, n);
       return;
