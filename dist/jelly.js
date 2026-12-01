@@ -1075,6 +1075,15 @@ class C extends HTMLElement {
   shape(t, e) {
     return { width: t, height: e, radius: Math.min(t, e) / 2 };
   }
+  // Resolve and call the shape hook, tolerating one shadowed by a React 19
+  // custom-element property assignment: <jelly-badge shape="square"> sets
+  // el.shape = "square" because this method already exists on the element.
+  // The prototype's own shape is untouched, and for a subclass it is the
+  // override, so the authored geometry still applies.
+  shapeOf(t, e) {
+    const hook = typeof this.shape == "function" ? this.shape : this.constructor.prototype.shape;
+    return hook.call(this, t, e);
+  }
   /*
    * Whether a plain rect (radius 0) may be painted as CSS instead of a
    * canvas. A rect with a solid fill is exactly what CSS already draws, so
@@ -1199,7 +1208,7 @@ class C extends HTMLElement {
     }
     const e = this.parked;
     this.parked = !1;
-    const i = this.shape(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed(), d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
+    const i = this.shapeOf(t.width, t.height), s = this.constructor.PAD, r = i.width + s * 2, n = i.height + s * 2, a = Math.min(window.devicePixelRatio || 1, 3), c = Math.round(r * a), h = Math.round(n * a), l = i.radius <= 0 && this.flatSurfaceAllowed(), d = c > C.MAX_CANVAS_EDGE || h > C.MAX_CANVAS_EDGE || c * h > C.MAX_CANVAS_AREA;
     if (l || d) {
       this.useCssSurface(r, n);
       return;
@@ -1256,7 +1265,7 @@ class C extends HTMLElement {
     const t = this.jellyBox();
     if (t.width < 1 || t.height < 1)
       return;
-    const e = this.shape(t.width, t.height);
+    const e = this.shapeOf(t.width, t.height);
     this.body.resize(e.width, e.height, e.radius), this.requestFrame();
   }
   /* ---- Rendering --------------------------------------------------- */

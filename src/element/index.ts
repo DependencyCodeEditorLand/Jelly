@@ -216,6 +216,31 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 	}
 
 	/*
+	 * Resolve and call the shape hook, tolerating a shadowed one.
+	 *
+	 * `shape` is a method here AND an attribute on several components
+	 * (`jelly-badge`, `jelly-card`, `jelly-button`). React 19 sets a prop as
+	 * a *property* on a custom element whenever that name already exists on
+	 * it - `'shape' in el` is true because of this method - so
+	 * `<jelly-badge shape="square">` inside a React tree assigns
+	 * `el.shape = "square"` and shadows the method. `applyShape` then throws
+	 * `this.shape is not a function` on every measure, resize and hover, and
+	 * the element never gets a surface.
+	 *
+	 * The prototype's own `shape` is untouched by that assignment, and for a
+	 * subclass it *is* the subclass override, so falling back to it keeps the
+	 * component's geometry exactly as authored.
+	 */
+	shapeOf(width: number, height: number): Shape {
+		const hook =
+			typeof this.shape === "function"
+				? this.shape
+				: (this.constructor as typeof JellyElement).prototype.shape;
+
+		return hook.call(this, width, height);
+	}
+
+	/*
 	 * Whether a plain rect (radius 0) may be painted as CSS instead of a
 	 * canvas. A rect with a solid fill is exactly what CSS already draws, so
 	 * the canvas would add nothing but a texture and a frame loop. Components
@@ -500,7 +525,7 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 
 		this.parked = false;
 
-		const shape = this.shape(box.width, box.height);
+		const shape = this.shapeOf(box.width, box.height);
 
 		const pad = (this.constructor as typeof JellyElement).PAD;
 
@@ -699,7 +724,7 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 			return;
 		}
 
-		const next = this.shape(box.width, box.height);
+		const next = this.shapeOf(box.width, box.height);
 
 		this.body.resize(next.width, next.height, next.radius);
 
@@ -885,7 +910,7 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 			`var(--jelly-ring, var(--jelly-color-border-focus, ${PALETTE["border-focus"]}))`,
 		);
 
-		/* Canvas strokeStyle support for CSS Color 4's color(srgb … / .5)
+		/* Canvas strokeStyle support for CSS Color 4's color(srgb ... / .5)
        serialization is inconsistent. Emit legacy rgba() so the alpha cannot
        be rejected while CSS-rendered rings keep using color-mix(). */
 		return this.colorString([r, g, b, a * FOCUS_RING.alpha], {
@@ -1006,10 +1031,10 @@ export class JellyElement extends HTMLElement implements JellyComponent {
 		return this.colorString(mixed);
 	}
 
-	// Resolve a CSS color expression (var(), color-mix(), …) to a concrete sRGB
+	// Resolve a CSS color expression (var(), color-mix(), ...) to a concrete sRGB
 	// color. The token values are oklch(), and getComputedStyle preserves oklch()
-	// in modern browsers - so we wrap the expression in color-mix(in srgb, …) to
-	// force the computed value into sRGB (color(srgb …) / rgb()). rgbaTuple reads
+	// in modern browsers - so we wrap the expression in color-mix(in srgb, ...) to
+	// force the computed value into sRGB (color(srgb ...) / rgb()). rgbaTuple reads
 	// the channels numerically and would misread a raw oklch triple as RGB.
 	resolveColor(expr: string): string {
 		if (!this.probe) {
