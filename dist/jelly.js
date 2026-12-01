@@ -4762,7 +4762,7 @@ class zi extends C {
   }
   // Tells the browser to trigger attributeChangedCallback when these attributes change
   static get observedAttributes() {
-    return ["live", "shape"];
+    return ["live", "shape", "outline"];
   }
   // Component styles layered over the shared jelly base styles
   styles() {
@@ -4771,6 +4771,15 @@ class zi extends C {
   // The interactive markup that sits above the canvas
   content() {
     return '<span class="badge" part="badge"><slot></slot></span>';
+  }
+  // A badge at radius 0 is a rectangle with a solid fill, so it takes the flat
+  // fast path and allocates no texture (see JellyElement.applyShape).
+  // applyShape computes `flat = shape.radius <= 0 && flatSurfaceAllowed()`, so a
+  // badge that carries a radius keeps its canvas and its pill. `outline` is the
+  // exception: it paints a transparent fill with a 2px rim, which is not a
+  // solid rectangle and which the flat surface would render as a filled pill.
+  flatSurfaceAllowed() {
+    return !this.hasAttribute("outline");
   }
   // The pill (or, with shape="square", rounded-rectangle) the physics body takes
   shape(t, e) {
@@ -4832,6 +4841,12 @@ class zi extends C {
     if (this.built) {
       if (t === "shape") {
         this.reshapeMembrane();
+        return;
+      }
+      // `outline` changes which surface this badge is painted on (see
+      // flatSurfaceAllowed), so it needs a re-measure, not just a repaint.
+      if (t === "outline") {
+        this.applyShape();
         return;
       }
       this.sync();

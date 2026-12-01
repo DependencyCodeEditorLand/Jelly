@@ -42,7 +42,7 @@ export class JellyBadge extends JellyElement {
 
 	// Tells the browser to trigger attributeChangedCallback when these attributes change
 	static get observedAttributes(): string[] {
-		return ["live", "shape"];
+		return ["live", "shape", "outline"];
 	}
 
 	// Component styles layered over the shared jelly base styles
@@ -53,6 +53,25 @@ export class JellyBadge extends JellyElement {
 	// The interactive markup that sits above the canvas
 	override content(): string {
 		return `<span class="badge" part="badge"><slot></slot></span>`;
+	}
+
+	/*
+	 * A badge at radius 0 is a rectangle with a solid fill, so it takes the
+	 * flat fast path and allocates no texture (see `JellyElement.applyShape`).
+	 *
+	 * `applyShape` computes `flat = shape.radius <= 0 && flatSurfaceAllowed()`,
+	 * and `shape()` below derives the radius from `--jelly-badge-radius`, so a
+	 * badge that carries a radius keeps its canvas and its pill. Only the plain
+	 * rectangle is flattened - which is a whole site's worth of badges on a
+	 * flat identity, and the difference between one blocking task and seventy.
+	 *
+	 * `outline` is the exception, and it is not a stylistic one: an outline
+	 * badge paints a *transparent* fill with a 2px rim (see `frame` and
+	 * `surfaceBorder`), which is not a solid rectangle and which the flat
+	 * surface would render as a filled pill. Those keep their body.
+	 */
+	override flatSurfaceAllowed(): boolean {
+		return !this.hasAttribute("outline");
 	}
 
 	// The pill (or, with shape="square", rounded-rectangle) the physics body takes
@@ -168,6 +187,15 @@ export class JellyBadge extends JellyElement {
 
 		if (name === "shape") {
 			this.reshapeMembrane();
+
+			return;
+		}
+
+		// `outline` is the one attribute that changes which surface this badge
+		// is painted on (see `flatSurfaceAllowed`), so it needs a re-measure,
+		// not just a repaint.
+		if (name === "outline") {
+			this.applyShape();
 
 			return;
 		}
